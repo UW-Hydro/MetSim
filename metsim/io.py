@@ -307,6 +307,12 @@ def read_netcdf(data_handle, domain=None, is_worker=False,
     if 'time' in ds.coords:
         if isinstance(ds.indexes['time'], xr.CFTimeIndex):
             ds['time'] = ds.indexes['time'].to_datetimeindex()
+        if not isinstance(ds.indexes['time'], pd.DatetimeIndex):
+            units = ds['time'].encoding.get('units',
+                                            ds['time'].attrs.get('units'))
+            raise ValueError(
+                'Time in {} has units "{}", but needs a reference date, such '
+                'as "days since 1970-01-01"'.format(data_handle, units))
         ds['time'] = (ds.indexes['time'] -
                       pd.Timedelta(hours=11, minutes=59, seconds=59)).round('D')
 

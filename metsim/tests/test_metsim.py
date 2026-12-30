@@ -538,3 +538,36 @@ def test_state_dates(tmp_path, days):
     with pytest.raises(ValueError, match='must hold every day'):
         MetSim(params).run()
     assert not list(tmp_path.glob('forcing*'))
+
+
+@pytest.mark.parametrize('kind', ['forcing', 'state'])
+@pytest.mark.parametrize('units', ['seconds', None])
+def test_time_units(tmp_path, kind, units):
+    """Time units without a reference date give a clear error"""
+    files = {'forcing': data_locations['netcdf'],
+             'state': state_files['netcdf']}
+    with xr.open_dataset(files[kind], decode_times=False) as ds:
+        ds['time'].attrs.pop('units')
+        if units:
+            ds['time'].attrs['units'] = units
+        files[kind] = str(tmp_path / 'input.nc')
+        ds.to_netcdf(files[kind])
+    params = {'start': dates['netcdf'][0],
+              'stop': dates['netcdf'][1],
+              'forcing_fmt': 'netcdf',
+              'forcing': files['forcing'],
+              'domain': domain_files['netcdf'],
+              'state': files['state'],
+              'method': 'mtclim',
+              'scheduler': 'threading',
+              'time_step': '60',
+              'out_dir': str(tmp_path),
+              'forcing_vars': in_vars_section['netcdf'],
+              'state_vars': {v: v for v in ('prec', 't_max', 't_min')},
+              'prec_type': 'uniform',
+              'constant_vars': {},
+              'chunks': {},
+              'out_vars': {'prec': {'out_name': 'prec'}},
+              'domain_vars': domain_section['netcdf']}
+    with pytest.raises(ValueError, match='needs a reference date'):
+        MetSim(params).run()
