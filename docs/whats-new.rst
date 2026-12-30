@@ -3,6 +3,15 @@
 What's New
 ==========
 
+.. _whats-new.2.4.5:
+
+v2.4.5 (unreleased)
+-------------------
+Bug fixes
+~~~~~~~~~
+- Give a clear error, before creating output, when the state file does not
+  hold the 90 days before the start date
+
 .. _whats-new.2.4.3:
 
 v2.4.3

@@ -191,11 +191,26 @@ def read_domain(params: dict) -> xr.Dataset:
 
 def read_state(params: dict, domain: xr.Dataset) -> xr.Dataset:
     """Load in a state file"""
-    return read_netcdf(
+    state = read_netcdf(
         params['state'], domain=domain,
         start=params['state_start'], stop=params['state_stop'],
         calendar=params['calendar'],
         var_dict=params.get('state_vars', None))
+    found = state.indexes['time']
+    needed = date_range(params['state_start'], params['state_stop'],
+                        calendar=params['calendar']).round('D')
+    if not np.array_equal(found.values, needed.values):
+        missing = needed.difference(found)
+        if len(missing):
+            detail = '{} of the 90 missing, the first is {:%Y-%m-%d}'.format(
+                len(missing), missing[0])
+        else:
+            detail = 'some days are repeated'
+        raise ValueError(
+            'State file {} must hold every day from {:%Y-%m-%d} to '
+            '{:%Y-%m-%d}, the 90 days before the start date: {}.'.format(
+                params['state'], needed[0], needed[-1], detail))
+    return state
 
 
 def process_nc(params: dict, domain: xr.Dataset) -> xr.Dataset:

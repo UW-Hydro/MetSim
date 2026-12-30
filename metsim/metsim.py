@@ -329,6 +329,8 @@ class MetSim(object):
 
     def run(self):
         self._validate_setup()
+        # Stop on a bad state file before any output file is created
+        io.read_state(self.params, self.domain).close()
         write_locks = {}
         for times in self._times:
             filename = self._get_output_filename(times)

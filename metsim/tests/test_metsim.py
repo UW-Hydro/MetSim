@@ -506,3 +506,35 @@ def test_yaml_config():
     assert ms.open_output() is not None
 
 
+@pytest.mark.parametrize('days', [
+    slice(0, 85),                            # ends too early
+    [i for i in range(90) if i != 40],       # gap
+    [41 if i == 40 else i for i in range(90)]  # gap hidden by a repeated day
+])
+def test_state_dates(tmp_path, days):
+    """A state file without the 90 days before the start gives a clear error"""
+    state = str(tmp_path / 'state.nc')
+    with xr.open_dataset(state_files['netcdf']) as ds:
+        ds.sel(time=slice('1949-10-03', '1949-12-31')).isel(
+            time=days).to_netcdf(state)
+    params = {'start': dates['netcdf'][0],
+              'stop': dates['netcdf'][1],
+              'forcing_fmt': 'netcdf',
+              'forcing': data_locations['netcdf'],
+              'domain': domain_files['netcdf'],
+              'state': state,
+              'method': 'mtclim',
+              'scheduler': 'threading',
+              'time_step': '60',
+              'out_dir': str(tmp_path),
+              'out_prefix': 'forcing',
+              'forcing_vars': in_vars_section['netcdf'],
+              'state_vars': {v: v for v in ('prec', 't_max', 't_min')},
+              'prec_type': 'uniform',
+              'constant_vars': {},
+              'chunks': {},
+              'out_vars': {'prec': {'out_name': 'prec'}},
+              'domain_vars': domain_section['netcdf']}
+    with pytest.raises(ValueError, match='must hold every day'):
+        MetSim(params).run()
+    assert not list(tmp_path.glob('forcing*'))
