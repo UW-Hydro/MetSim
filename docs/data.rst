@@ -14,7 +14,8 @@ Specified as ``forcing`` in the configuration file. This can either be the path
 to a NetCDF file, or the path to a directory containing ASCII or binary data (in
 the VIC4 format). The input forcing data is used to provide the base forcing
 variables. The required variable data is minimum daily temperature, maximum
-daily temperature, and daily precipitation.
+daily temperature, and daily precipitation. Time units need a reference date,
+such as ``days since 1970-01-01``.
 
 The variable names can be mapped via the configuration file in the ``forcing_vars``
 section. For more information about how to set up your configuration file see
@@ -67,7 +68,8 @@ to be processed. There are four required variables.
 The first two are daily minimum and daily maximum temperatures for the 90 days
 preceeding the start date specified in the configuration file.  They should be
 specified as ``t_min`` and ``t_max`` respectively. Similarly precipitation
-should be given as ``prec``.  These variables are used to generate seasonal
+should be given as ``prec``.  Each of the 90 days must be in the file once.
+These variables are used to generate seasonal
 averages which are used in the calculation of shortwave and longwave radiation.
 
 Output Specifications

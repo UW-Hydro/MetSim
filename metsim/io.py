@@ -191,11 +191,26 @@ def read_domain(params: dict) -> xr.Dataset:
 
 def read_state(params: dict, domain: xr.Dataset) -> xr.Dataset:
     """Load in a state file"""
-    return read_netcdf(
+    state = read_netcdf(
         params['state'], domain=domain,
         start=params['state_start'], stop=params['state_stop'],
         calendar=params['calendar'],
         var_dict=params.get('state_vars', None))
+    found = state.indexes['time']
+    needed = date_range(params['state_start'], params['state_stop'],
+                        calendar=params['calendar']).round('D')
+    if not np.array_equal(found.values, needed.values):
+        missing = needed.difference(found)
+        if len(missing):
+            detail = '{} of the 90 missing, the first is {:%Y-%m-%d}'.format(
+                len(missing), missing[0])
+        else:
+            detail = 'some days are repeated'
+        raise ValueError(
+            'State file {} must hold every day from {:%Y-%m-%d} to '
+            '{:%Y-%m-%d}, the 90 days before the start date: {}.'.format(
+                params['state'], needed[0], needed[-1], detail))
+    return state
 
 
 def process_nc(params: dict, domain: xr.Dataset) -> xr.Dataset:
@@ -292,6 +307,12 @@ def read_netcdf(data_handle, domain=None, is_worker=False,
     if 'time' in ds.coords:
         if isinstance(ds.indexes['time'], xr.CFTimeIndex):
             ds['time'] = ds.indexes['time'].to_datetimeindex()
+        if not isinstance(ds.indexes['time'], pd.DatetimeIndex):
+            units = ds['time'].encoding.get('units',
+                                            ds['time'].attrs.get('units'))
+            raise ValueError(
+                'Time in {} has units "{}", but needs a reference date, such '
+                'as "days since 1970-01-01"'.format(data_handle, units))
         ds['time'] = (ds.indexes['time'] -
                       pd.Timedelta(hours=11, minutes=59, seconds=59)).round('D')
 
