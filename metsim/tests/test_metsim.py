@@ -506,3 +506,38 @@ def test_yaml_config():
     assert ms.open_output() is not None
 
 
+@pytest.mark.parametrize('kind', ['forcing', 'state'])
+def test_missing_input(tmp_path, kind):
+    """One missing value in an active cell is an error, not filled output"""
+    files = {'forcing': data_locations['netcdf'],
+             'state': state_files['netcdf']}
+    with xr.open_dataset(domain_files['netcdf']) as dom:
+        i, j = np.argwhere(dom['mask'].values > 0)[0]
+        cell = dict(zip(dom['mask'].dims, (i, j)))
+    with xr.open_dataset(files[kind]) as ds:
+        ds = ds.load()
+        day = {'forcing': '1950-01-10', 'state': '1949-12-20'}[kind]
+        t = int(np.argmax(ds.indexes['time'] >= day))
+        var = {'forcing': 'Prec', 'state': 'prec'}[kind]
+        ds[var][dict(time=t, **cell)] = np.nan
+        files[kind] = str(tmp_path / 'input.nc')
+        ds.to_netcdf(files[kind])
+    params = {'start': dates['netcdf'][0],
+              'stop': dates['netcdf'][1],
+              'forcing_fmt': 'netcdf',
+              'forcing': files['forcing'],
+              'domain': domain_files['netcdf'],
+              'state': files['state'],
+              'method': 'mtclim',
+              'scheduler': 'threading',
+              'time_step': '60',
+              'out_dir': str(tmp_path),
+              'forcing_vars': in_vars_section['netcdf'],
+              'state_vars': {v: v for v in ('prec', 't_max', 't_min')},
+              'prec_type': 'uniform',
+              'constant_vars': {},
+              'chunks': {},
+              'out_vars': {'prec': {'out_name': 'prec'}},
+              'domain_vars': domain_section['netcdf']}
+    with pytest.raises(ValueError, match='{} has 1 missing'.format(kind)):
+        MetSim(params).run()
