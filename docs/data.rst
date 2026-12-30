@@ -20,6 +20,9 @@ The variable names can be mapped via the configuration file in the ``forcing_var
 section. For more information about how to set up your configuration file see
 the `configuration <configuration.rst>`_ page.
 
+Cells to be processed (see ``mask`` below) cannot have missing values of these
+variables in the forcing or state file. Set ``mask`` to 0 for cells without data.
+
 Domain file
 -----------
 Specified as ``domain`` in the configuration file. The domain file provides

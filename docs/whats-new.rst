@@ -3,6 +3,15 @@
 What's New
 ==========
 
+.. _whats-new.2.4.5:
+
+v2.4.5 (unreleased)
+-------------------
+Bug fixes
+~~~~~~~~~
+- Stop when forcing or state has missing values in active cells, instead of
+  filling them into the output
+
 .. _whats-new.2.4.3:
 
 v2.4.3
