@@ -479,11 +479,13 @@ class MetSim(object):
         for name, ds in [('forcing', self.met_data), ('state', self.state)]:
             for var in ['t_min', 't_max', 'prec']:
                 vals = ds[var].transpose('time', *self.domain['mask'].dims)
-                n_missing = int(np.isnan(vals.values[:, active]).sum())
-                if n_missing:
+                missing = np.isnan(vals.values[:, active])
+                if missing.any():
+                    first = ds.indexes['time'][missing.any(axis=1).argmax()]
                     raise ValueError(
-                        '{} has {} missing value(s) of {} in active '
-                        'cells'.format(name, n_missing, var))
+                        '{} has {} missing value(s) of {} in active cells, '
+                        'the first on {:%Y-%m-%d}'.format(
+                            name, missing.sum(), var, first))
         for index, mask_val in np.ndenumerate(self.domain['mask'].values):
             if mask_val > 0:
                 locs = {d: i for d, i in zip(self.domain['mask'].dims, index)}

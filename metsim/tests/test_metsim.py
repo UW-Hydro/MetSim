@@ -539,5 +539,6 @@ def test_missing_input(tmp_path, kind):
               'chunks': {},
               'out_vars': {'prec': {'out_name': 'prec'}},
               'domain_vars': domain_section['netcdf']}
-    with pytest.raises(ValueError, match='{} has 1 missing'.format(kind)):
+    with pytest.raises(ValueError, match='{} has 1 missing.*{}'.format(
+            kind, day)):
         MetSim(params).run()
